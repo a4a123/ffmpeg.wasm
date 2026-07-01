@@ -1,0 +1,41 @@
+name: Build ffmpeg.wasm core 3GB
+
+on:
+  workflow_dispatch:
+  push:
+    branches:
+      - core-3gb
+
+jobs:
+  build-core:
+    runs-on: ubuntu-latest
+    timeout-minutes: 180
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+        with:
+          submodules: recursive
+
+      - name: Check build tools
+        run: |
+          docker version
+          docker buildx version
+          make --version
+
+      - name: Build single-thread production core
+        run: |
+          make prd
+
+      - name: List output files
+        run: |
+          echo "packages/core:"
+          find packages/core -maxdepth 4 -type f | sort || true
+
+      - name: Upload ffmpeg core artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: ffmpeg-core-3gb
+          path: |
+            packages/core/dist/**
+          if-no-files-found: error
+          retention-days: 7
